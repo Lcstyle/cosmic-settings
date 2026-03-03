@@ -572,6 +572,7 @@ display = Displays
     .arrangement = Display arrangement
     .arrangement-desc = Drag displays to rearrange them
     .enable = Enable display
+    .primary = Primary display
     .external = { $size } { $output } external display
     .laptop = { $size } laptop display
     .options = Display options

@@ -81,6 +81,8 @@ pub enum Message {
     DialogCountdown,
     /// Toggles display on or off.
     DisplayToggle(bool),
+    /// Set this display as the primary display for new windows.
+    PrimaryDisplay(bool),
     /// Configures mirroring status of a display.
     Mirroring(Mirroring),
     /// Handle night light preferences.
@@ -122,6 +124,7 @@ impl From<Message> for app::Message {
 enum Randr {
     Mirror(OutputKey),
     Position(i32, i32),
+    PrimaryDisplay(bool),
     RefreshRate(u32),
     VariableRefreshRate(AdaptiveSyncState),
     Resolution(u32, u32),
@@ -553,6 +556,8 @@ impl Page {
             Message::ColorProfile(profile) => return self.set_color_profile(profile),
 
             Message::DisplayToggle(enable) => return self.toggle_display(enable),
+
+            Message::PrimaryDisplay(enable) => return self.set_primary_display(enable),
 
             Message::Mirroring(mirroring) => match mirroring {
                 Mirroring::Disable => {
@@ -1070,6 +1075,24 @@ impl Page {
         Task::batch(tasks)
     }
 
+    /// Sets or unsets the active display as primary.
+    pub fn set_primary_display(&mut self, enable: bool) -> Task<app::Message> {
+        // When enabling primary on this display, disable it on all others
+        if enable {
+            for (key, output) in self.list.outputs.iter_mut() {
+                output.xwayland_primary = Some(key == self.active_display);
+            }
+        } else if let Some(output) = self.list.outputs.get_mut(self.active_display) {
+            output.xwayland_primary = Some(false);
+        }
+
+        let Some(output) = self.list.outputs.get(self.active_display) else {
+            return Task::none();
+        };
+
+        self.exec_randr(output, Randr::PrimaryDisplay(enable))
+    }
+
     /// Applies a display configuration via `cosmic-randr`.
     fn exec_randr(&self, output: &Output, request: Randr) -> Task<app::Message> {
         let mut tasks = Vec::with_capacity(2);
@@ -1164,6 +1187,14 @@ impl Page {
                     .arg(itoa::Buffer::new().format(current.size.1));
             }
 
+            Randr::PrimaryDisplay(enable) => {
+                if enable {
+                    task.arg("xwayland").arg("--primary").arg(name);
+                } else {
+                    task.arg("xwayland").arg("--no-primary");
+                }
+            }
+
             Randr::Toggle(enable) => {
                 task.arg(if enable { "enable" } else { "disable" })
                     .arg(name);
@@ -1246,6 +1277,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
         additional_scale_options = fl!("display", "additional-scale-options");
         orientation = fl!("orientation");
         enable_label = fl!("display", "enable");
+        primary_label = fl!("display", "primary");
         options_label = fl!("display", "options");
         mirroring_label = fl!("mirroring");
     });
@@ -1391,6 +1423,12 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                 } else {
                     list_column()
                 };
+
+                let is_primary = active_output.xwayland_primary.unwrap_or(false);
+                display_enable = display_enable.add(widget::settings::item(
+                    &descriptions[primary_label],
+                    toggler(is_primary).on_toggle(Message::PrimaryDisplay),
+                ));
 
                 if let Some(items) = display_options {
                     for item in items {
