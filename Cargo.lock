@@ -1356,6 +1356,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cosmic-app-list-config"
+version = "1.9.0"
+dependencies = [
+ "libcosmic",
+ "serde",
+]
+
+[[package]]
 name = "cosmic-bg-config"
 version = "1.0.3"
 source = "git+https://github.com/pop-os/cosmic-bg#9d82a34dab4e73d90ba66c9f72d18d0f9b8be208"
@@ -1537,6 +1545,7 @@ dependencies = [
  "chrono",
  "clap",
  "color-eyre",
+ "cosmic-app-list-config",
  "cosmic-bg-config",
  "cosmic-comp-config",
  "cosmic-config",
@@ -4591,6 +4600,7 @@ dependencies = [
  "cosmic-client-toolkit",
  "cosmic-config",
  "cosmic-freedesktop-icons",
+ "cosmic-panel-config",
  "cosmic-settings-config",
  "cosmic-settings-daemon",
  "cosmic-theme",

@@ -1094,3 +1094,9 @@ full-name = Full name
 invalid-username = Invalid username
 password-mismatch = Password and confirmation must match
 save = Save
+
+## Desktop: Dock: window previews
+
+window-previews = Window previews
+    .grid = Show previews as a grid
+    .grid-description = Arrange window previews in a compact block instead of a single scrolling row.

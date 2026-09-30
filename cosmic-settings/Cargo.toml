@@ -18,6 +18,7 @@ chrono = "0.4"
 jiff = "0.2"
 clap = { version = "4.6.4", features = ["derive"] }
 color-eyre = "0.6.5"
+cosmic-app-list-config = { workspace = true, optional = true }
 cosmic-bg-config.workspace = true
 cosmic-comp-config = { workspace = true, optional = true }
 cosmic-config.workspace = true
@@ -194,6 +195,6 @@ cosmic-comp-config = ["dep:cosmic-comp-config"]
 dbus-config = ["libcosmic/dbus-config", "cosmic-config/dbus"]
 single-instance = ["libcosmic/single-instance"]
 test = []
-wayland = ["libcosmic/wayland", "dep:cosmic-panel-config", "dep:cosmic-randr", "iced_winit/wayland"]
+wayland = ["libcosmic/wayland", "dep:cosmic-app-list-config", "dep:cosmic-panel-config", "dep:cosmic-randr", "iced_winit/wayland"]
 wgpu = ["libcosmic/wgpu"]
 xdg-portal = ["ashpd", "libcosmic/xdg-portal"]

@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use cosmic::cosmic_config::{ConfigSet, CosmicConfigEntry};
+use cosmic::cosmic_config::{Config, ConfigSet, CosmicConfigEntry};
+use cosmic_app_list_config::{APP_ID as APP_LIST_ID, AppListConfig, PreviewLayout};
 use cosmic::widget::{settings, text};
 use cosmic::{Apply, Element, Task};
 use cosmic_panel_config::{CosmicPanelConfig, CosmicPanelContainerConfig};
@@ -18,11 +19,16 @@ pub mod applets;
 
 pub struct Page {
     inner: PageInner,
+    /// Config for the app list applet, which owns the window preview popup.
+    app_list: Option<AppListConfig>,
+    app_list_helper: Option<Config>,
 }
 
 #[derive(Clone, Debug)]
 pub enum Message {
     EnableDock(bool),
+    /// Lay the window previews out as a grid rather than a single strip.
+    PreviewGrid(bool),
     Inner(inner::Message),
 }
 
@@ -58,6 +64,25 @@ impl Page {
 
                 if let Err(err) = helper.set("entries", entry_names) {
                     error!("{:?}", err);
+                }
+
+                Task::none()
+            }
+            Message::PreviewGrid(enabled) => {
+                let layout = if enabled {
+                    PreviewLayout::Grid
+                } else {
+                    PreviewLayout::Strip
+                };
+
+                if let Some(config) = self.app_list.as_mut() {
+                    config.preview_layout = layout;
+                }
+
+                if let Some(helper) = self.app_list_helper.as_ref()
+                    && let Err(err) = helper.set("preview_layout", layout)
+                {
+                    error!(?err, "Failed to set app list preview_layout.");
                 }
 
                 Task::none()
@@ -140,6 +165,20 @@ impl Default for Page {
         .ok();
 
         let container_config = CosmicPanelContainerConfig::load().ok();
+
+        let app_list_helper = Config::new(APP_LIST_ID, AppListConfig::VERSION).ok();
+        let app_list = app_list_helper
+            .as_ref()
+            .map(|helper| match AppListConfig::get_entry(helper) {
+                Ok(config) => config,
+                Err((errs, config)) => {
+                    for err in errs.into_iter().filter(cosmic_config::Error::is_err) {
+                        error!(?err, "Failed to load app list config.");
+                    }
+                    config
+                }
+            });
+
         Self {
             inner: PageInner {
                 config_helper,
@@ -149,8 +188,40 @@ impl Default for Page {
                 system_default,
                 ..Default::default()
             },
+            app_list,
+            app_list_helper,
         }
     }
+}
+
+pub(crate) fn window_previews() -> Section<crate::pages::Message> {
+    crate::slab!(descriptions {
+        grid = fl!("window-previews", "grid");
+        grid_desc = fl!("window-previews", "grid-description");
+    });
+
+    Section::default()
+        .title(fl!("window-previews"))
+        .descriptions(descriptions)
+        .view::<Page>(move |_binder, page, section| {
+            let descriptions = &section.descriptions;
+            let Some(app_list) = page.app_list.as_ref() else {
+                return Element::from(text::body(fl!("unknown")));
+            };
+
+            settings::section()
+                .title(&section.title)
+                .add(
+                    settings::item::builder(&descriptions[grid])
+                        .description(&descriptions[grid_desc])
+                        .toggler(
+                            matches!(app_list.preview_layout, PreviewLayout::Grid),
+                            Message::PreviewGrid,
+                        ),
+                )
+                .apply(Element::from)
+                .map(crate::pages::Message::Dock)
+        })
 }
 
 pub(crate) fn enable() -> Section<crate::pages::Message> {
@@ -196,6 +267,7 @@ impl page::Page<crate::pages::Message> for Page {
                 sections.insert(style::<Page, _>(self, |m| {
                     crate::pages::Message::Dock(Message::Inner(m))
                 })),
+                sections.insert(window_previews()),
                 sections.insert(configuration::<Page>(self)),
                 sections.insert(reset_button::<Page, _>(|m| {
                     crate::pages::Message::Dock(Message::Inner(m))

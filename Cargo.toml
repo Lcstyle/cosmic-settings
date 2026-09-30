@@ -39,6 +39,9 @@ git = "https://github.com/pop-os/cosmic-bg"
 git = "https://github.com/pop-os/cosmic-comp"
 features = ["output"]
 
+[workspace.dependencies.cosmic-app-list-config]
+git = "https://github.com/pop-os/cosmic-applets"
+
 [workspace.dependencies.cosmic-idle-config]
 git = "https://github.com/pop-os/cosmic-idle"
 
@@ -75,6 +78,9 @@ cosmic-client-toolkit = { git = "https://github.com/pop-os/cosmic-protocols//", 
 
 # [patch.'https://github.com/pop-os/cosmic-settings-daemon']
 # cosmic-settings-config = { git = "https://github.com/pop-os/cosmic-settings-daemon//", branch = "input_nobuild" }
+
+[patch."https://github.com/pop-os/cosmic-applets"]
+cosmic-app-list-config = { path = "../cosmic-applets/cosmic-app-list/cosmic-app-list-config" }
 
 # Unified 1.4.0 stack: path overrides for libcosmic + iced submodule
 [patch."https://github.com/pop-os/libcosmic"]
